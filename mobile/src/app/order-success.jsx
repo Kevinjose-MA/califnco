@@ -13,7 +13,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { formatINR } from '@/lib/format';
 
 export default function OrderSuccess() {
-  const { orderNumber, total, method } = useLocalSearchParams();
+  const { orderNumber, orderId, total, method } = useLocalSearchParams();
   const { colors } = useTheme();
   const paid = method === 'razorpay';
 
@@ -44,7 +44,19 @@ export default function OrderSuccess() {
       </Animated.View>
 
       <View style={{ width: '100%', gap: spacing.sm }}>
-        <Button title="Continue shopping" icon="grid-outline" onPress={() => router.replace('/')} />
+        {orderId ? (
+          <Button
+            title="View order"
+            icon="receipt-outline"
+            onPress={() => {
+              // Replace the success screen with Orders, then open the detail on top,
+              // so "back" from the detail lands on the orders list.
+              router.replace('/orders');
+              router.push(`/order/${orderId}`);
+            }}
+          />
+        ) : null}
+        <Button title="Continue shopping" icon="grid-outline" variant="secondary" onPress={() => router.replace('/')} />
       </View>
     </SafeAreaView>
   );

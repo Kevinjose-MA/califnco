@@ -1,0 +1,163 @@
+// Order detail: live status timeline, items, delivery address, payment info.
+// Uses onSnapshot on the single order doc so admin status changes appear live.
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+
+import { AppText, Badge, Button, Card, EmptyState, Skeleton } from '@/components/ui';
+import { radius, spacing } from '@/constants/theme';
+import { useTheme } from '@/context/ThemeContext';
+import { db } from '@/lib/firebase';
+import { cloudinaryUrl, formatINR } from '@/lib/format';
+import { formatDateTime, ORDER_STEPS, PAYMENT_META, STATUS_META } from '@/lib/orderStatus';
+
+export default function OrderDetail() {
+  const { id } = useLocalSearchParams();
+  const { colors } = useTheme();
+  const [order, setOrder] = useState(undefined); // undefined = loading, null = not found
+
+  useEffect(
+    () =>
+      onSnapshot(
+        doc(db, 'orders', String(id)),
+        (snap) => setOrder(snap.exists() ? { id: snap.id, ...snap.data() } : null),
+        () => setOrder(null) // permission denied also lands here (not your order)
+      ),
+    [id]
+  );
+
+  if (order === undefined) {
+    return (
+      <View style={{ padding: spacing.lg, gap: spacing.md }}>
+        <Skeleton height={140} r={radius.lg} />
+        <Skeleton height={200} r={radius.lg} />
+      </View>
+    );
+  }
+  if (order === null) {
+    return <EmptyState icon="alert-circle-outline" title="Order not found" action={<Button title="Back" onPress={() => router.back()} />} />;
+  }
+
+  const meta = STATUS_META[order.status] || STATUS_META.placed;
+  const pay = PAYMENT_META[order.payment?.status] || PAYMENT_META.pending;
+  const a = order.address || {};
+
+  return (
+    <>
+      <Stack.Screen options={{ title: order.orderNumber }} />
+      <ScrollView contentContainerStyle={styles.container}>
+        {/* Status header */}
+        <Card style={{ gap: spacing.sm }}>
+          <View style={styles.between}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+              <Ionicons name={meta.icon} size={22} color={colors.primary} />
+              <AppText size="lg" weight="800">{meta.label}</AppText>
+            </View>
+            {order.isBulk && <Badge label="Bulk order" tone="success" />}
+          </View>
+          <AppText muted>{meta.hint}</AppText>
+          <AppText size="xs" muted>Ordered {formatDateTime(order.createdAt) || 'just now'}</AppText>
+        </Card>
+
+        {/* Timeline */}
+        <Card style={{ gap: 0 }}>
+          <AppText weight="700" style={{ marginBottom: spacing.md }}>Tracking</AppText>
+          <Timeline order={order} />
+        </Card>
+
+        {/* Items */}
+        <Card style={{ gap: spacing.md }}>
+          <AppText weight="700">Items</AppText>
+          {order.items.map((it) => (
+            <Pressable key={it.productId} onPress={() => router.push(`/product/${it.productId}`)} style={styles.item}>
+              <View style={styles.thumb}>
+                {it.imageUrl ? <Image source={cloudinaryUrl(it.imageUrl, 160)} style={{ flex: 1 }} contentFit="contain" /> : null}
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <AppText size="sm" weight="600" numberOfLines={2}>{it.name}</AppText>
+                <AppText size="xs" muted>{it.qty} × {formatINR(it.unitPrice)}</AppText>
+              </View>
+              <AppText weight="700">{formatINR(it.qty * it.unitPrice)}</AppText>
+            </Pressable>
+          ))}
+          <View style={[styles.between, { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.md }]}>
+            <AppText muted>Delivery</AppText>
+            <AppText weight="600" style={{ color: colors.success }}>FREE</AppText>
+          </View>
+          <View style={styles.between}>
+            <AppText size="lg" weight="800">Total</AppText>
+            <AppText size="lg" weight="800" style={{ color: colors.primary }}>{formatINR(order.total)}</AppText>
+          </View>
+        </Card>
+
+        {/* Payment */}
+        <Card style={{ gap: spacing.sm }}>
+          <View style={styles.between}>
+            <AppText weight="700">Payment</AppText>
+            <Badge label={pay.label} tone={pay.tone} />
+          </View>
+          <AppText size="sm" muted>
+            {order.payment?.method === 'razorpay' ? 'Paid online via Razorpay' : 'Cash on delivery'}
+          </AppText>
+          {order.payment?.razorpayPaymentId ? (
+            <AppText size="xs" muted selectable>Payment ID: {order.payment.razorpayPaymentId}</AppText>
+          ) : null}
+        </Card>
+
+        {/* Address */}
+        <Card style={{ gap: spacing.sm }}>
+          <AppText weight="700">Delivery address</AppText>
+          <AppText size="sm">{order.userName}</AppText>
+          <AppText size="sm" muted>{a.line}</AppText>
+          <AppText size="sm" muted>{[a.city, a.state].filter(Boolean).join(', ')} {a.pincode}</AppText>
+          {order.userPhone ? <AppText size="sm" muted>📞 {order.userPhone}</AppText> : null}
+        </Card>
+      </ScrollView>
+    </>
+  );
+}
+
+/** Vertical stepper: placed -> confirmed -> shipped -> delivered (or cancelled). */
+function Timeline({ order }) {
+  const { colors } = useTheme();
+  const history = order.statusHistory || [];
+  const timeOf = (s) => history.find((h) => h.status === s)?.at;
+
+  const cancelled = order.status === 'cancelled';
+  const steps = cancelled ? [...ORDER_STEPS.filter((s) => timeOf(s)), 'cancelled'] : ORDER_STEPS;
+  const currentIndex = steps.indexOf(order.status);
+
+  return steps.map((s, i) => {
+    const done = i <= currentIndex;
+    const isLast = i === steps.length - 1;
+    const color = s === 'cancelled' ? colors.danger : done ? colors.primary : colors.border;
+    return (
+      <Animated.View key={s} entering={FadeIn.delay(i * 80)} style={styles.step}>
+        <View style={{ alignItems: 'center' }}>
+          <View style={[styles.dot, { backgroundColor: done ? color : colors.card, borderColor: color }]}>
+            {done && <Ionicons name={s === 'cancelled' ? 'close' : 'checkmark'} size={12} color="#fff" />}
+          </View>
+          {!isLast && <View style={[styles.line, { backgroundColor: i < currentIndex ? colors.primary : colors.border }]} />}
+        </View>
+        <View style={{ flex: 1, paddingBottom: isLast ? 0 : spacing.lg }}>
+          <AppText weight={done ? '700' : '500'} muted={!done}>{STATUS_META[s].label}</AppText>
+          {timeOf(s) ? <AppText size="xs" muted>{formatDateTime(timeOf(s))}</AppText> : null}
+        </View>
+      </Animated.View>
+    );
+  });
+}
+
+const styles = StyleSheet.create({
+  container: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl },
+  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  item: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  thumb: { width: 52, height: 52, borderRadius: radius.sm, backgroundColor: '#fff', overflow: 'hidden' },
+  step: { flexDirection: 'row', gap: spacing.md },
+  dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  line: { width: 2, flex: 1, minHeight: 18 },
+});

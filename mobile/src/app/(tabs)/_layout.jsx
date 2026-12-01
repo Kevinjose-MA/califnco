@@ -35,6 +35,7 @@ export default function TabsLayout() {
           tabBarBadgeStyle: { backgroundColor: colors.primary, color: '#fff' },
         }}
       />
+      <Tabs.Screen name="orders" options={{ title: 'Orders', tabBarIcon: icon('receipt') }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: icon('person') }} />
     </Tabs>
   );
