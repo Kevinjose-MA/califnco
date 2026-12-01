@@ -5,6 +5,7 @@ const cors = require('cors');
 const express = require('express');
 
 const { firebaseStatus } = require('./lib/firebaseAdmin');
+const automationRouter = require('./routes/automation');
 const notifyRouter = require('./routes/notify');
 const ordersRouter = require('./routes/orders');
 const paymentsRouter = require('./routes/payments');
@@ -35,6 +36,7 @@ api.get('/health', (_req, res) => {
 api.use('/payments', paymentsRouter);
 api.use('/orders', ordersRouter);
 api.use('/notify', notifyRouter);
+api.use('/automation', automationRouter);
 app.use('/api', api);
 
 app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
