@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,14 +34,15 @@ export default function ProductDetail() {
   const product = byId[id];
   const dealer = isDealer(profile);
 
-  const [qty, setQty] = useState(1);
+  // The chosen quantity is remembered per product; until the user changes it,
+  // it defaults to the minimum (1, or minDealerQty for dealers). Deriving it
+  // instead of resetting it in an effect means unrelated profile updates
+  // (e.g. the push token being saved) can't wipe the user's selection.
+  const [picked, setPicked] = useState({ productId: null, qty: 0 });
+  const qty = product && picked.productId === product.id ? picked.qty : product ? minQtyFor(product, profile) : 1;
+  const setQty = (n) => setPicked({ productId: product.id, qty: n });
   const [zoom, setZoom] = useState(false);
   const [added, setAdded] = useState(false);
-
-  // Start dealers at their minimum order quantity.
-  useEffect(() => {
-    if (product) setQty(minQtyFor(product, profile));
-  }, [product, profile]);
 
   const related = useMemo(
     () => (product ? products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 8) : []),

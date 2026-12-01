@@ -2,7 +2,7 @@
 // The app sends only { productId, qty } + address; the API prices everything.
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -46,11 +46,13 @@ export default function Checkout() {
   // profile; reflect it here as soon as the profile listener updates.
   // Keyed on the address *content*: the profile object is new on every snapshot,
   // and we don't want unrelated profile updates to overwrite what's being typed.
+  // ("Adjust state during render" pattern: no extra effect needed.)
   const savedKey = [saved.line, saved.city, saved.state, saved.pincode].join('|');
-  useEffect(() => {
+  const [appliedKey, setAppliedKey] = useState(savedKey);
+  if (savedKey !== appliedKey) {
+    setAppliedKey(savedKey);
     if (saved.line) setAddress({ line: saved.line, city: saved.city || '', state: saved.state || '', pincode: saved.pincode || '' });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [savedKey]);
+  }
   const payload = () => ({
     items: lines.map((l) => ({ productId: l.productId, qty: l.qty })),
     address: { ...address, lat: saved.lat ?? null, lng: saved.lng ?? null },

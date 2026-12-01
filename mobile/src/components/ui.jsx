@@ -37,8 +37,9 @@ export function PressableScale({ style, children, onPress, disabled, ...rest }) 
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      onPressIn={() => (scale.value = withSpring(0.97, { damping: 20, stiffness: 400 }))}
-      onPressOut={() => (scale.value = withSpring(1, { damping: 20, stiffness: 400 }))}
+      // .set() instead of assigning .value: plays nicely with the React Compiler.
+      onPressIn={() => scale.set(withSpring(0.97, { damping: 20, stiffness: 400 }))}
+      onPressOut={() => scale.set(withSpring(1, { damping: 20, stiffness: 400 }))}
       {...rest}>
       <Animated.View style={[style, anim]}>{children}</Animated.View>
     </Pressable>

@@ -13,6 +13,7 @@ export const PAYMENT_META = {
   paid: { label: 'Paid', tone: 'success' },
   pending: { label: 'Pay on delivery', tone: 'warning' },
   failed: { label: 'Payment failed', tone: 'danger' },
+  refunded: { label: 'Refunded', tone: 'primary' },
 };
 
 /** Firestore Timestamp | Date | null -> Date | null */

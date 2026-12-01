@@ -32,6 +32,8 @@ export function ProductsProvider({ children }) {
   // Products are only readable when signed in (security rules), so load after login.
   useEffect(() => {
     if (user) {
+      // Intentional: show skeletons while (re)loading from Firestore for this user.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoading(true);
       load();
     } else {

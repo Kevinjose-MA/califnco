@@ -23,7 +23,10 @@ export function CartProvider({ children }) {
   const storageKey = user && profile ? `cart:${user.uid}:${profile.role}` : null;
 
   // Load the saved cart when the user changes.
+  // Syncing with an external store (AsyncStorage): resetting first is intentional,
+  // so the previous user's cart is never shown or saved under the new key.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHydrated(false);
     if (!storageKey) {
       setItems([]);

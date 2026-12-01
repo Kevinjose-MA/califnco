@@ -28,14 +28,18 @@ export default function Shop() {
   const inputRef = useRef(null);
 
   const [q, setQ] = useState('');
-  const [category, setCategory] = useState(null);
+  const [category, setCategory] = useState(params.category || null);
   const [sort, setSort] = useState('popular');
   const [refreshing, setRefreshing] = useState(false);
 
-  // Home screen deep-links here with ?category=... or ?focus=1
-  useEffect(() => {
+  // Home screen deep-links here with ?category=... or ?focus=1.
+  // "Adjust state during render" (React docs pattern): when the param changes,
+  // apply it once, without an extra effect + re-render.
+  const [appliedCategoryParam, setAppliedCategoryParam] = useState(params.category);
+  if (params.category !== appliedCategoryParam) {
+    setAppliedCategoryParam(params.category);
     if (params.category) setCategory(params.category);
-  }, [params.category]);
+  }
   useEffect(() => {
     if (params.focus) setTimeout(() => inputRef.current?.focus(), 300);
   }, [params.focus]);

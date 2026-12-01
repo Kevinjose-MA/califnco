@@ -37,6 +37,7 @@ export const STATUS_STYLES = {
   paid: 'bg-green-50 text-green-700 ring-green-200',
   pending: 'bg-amber-50 text-amber-700 ring-amber-200',
   failed: 'bg-red-50 text-red-700 ring-red-200',
+  refunded: 'bg-slate-100 text-slate-700 ring-slate-300',
   approved: 'bg-green-50 text-green-700 ring-green-200',
   rejected: 'bg-red-50 text-red-700 ring-red-200',
 };

@@ -55,7 +55,7 @@ export default function EditProfile() {
             <Input label="Full name" icon="person-outline" value={form.name} onChangeText={set('name')} error={errors.name} />
             <Input label="Mobile number" icon="call-outline" value={form.phone} onChangeText={set('phone')} keyboardType="phone-pad" maxLength={10} error={errors.phone} />
             <Input label="Email" icon="mail-outline" value={profile?.email} editable={false} />
-            <AppText size="xs" muted>Email is your login and can't be changed here.</AppText>
+            <AppText size="xs" muted>{"Email is your login and can't be changed here."}</AppText>
           </Card>
           {dealer && (
             <Card style={{ gap: spacing.lg }}>

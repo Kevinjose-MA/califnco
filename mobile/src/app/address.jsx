@@ -41,21 +41,22 @@ export default function AddressScreen() {
   const set = (k) => (v) => setAddress((a) => ({ ...a, [k]: v }));
 
   // Debounced autocomplete (waits 350 ms after the last keystroke).
+  // Short queries show no suggestions (see `visibleSuggestions`), so no reset needed here.
+  const canSearch = hasGeoapify && query.trim().length >= 3;
   useEffect(() => {
-    if (!hasGeoapify || query.trim().length < 3) {
-      setSuggestions([]);
-      return undefined;
-    }
-    setSearching(true);
+    if (!canSearch) return undefined;
     const t = setTimeout(() => {
+      setSearching(true);
       autocomplete(query, center)
         .then(setSuggestions)
         .catch(() => setSuggestions([]))
         .finally(() => setSearching(false));
     }, 350);
     return () => clearTimeout(t);
+    // `center` changes as the pin moves; re-searching on every pin move isn't wanted.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query]);
+  }, [query, canSearch]);
+  const visibleSuggestions = canSearch ? suggestions : [];
 
   /** Fill the form from coordinates (pin moved / GPS). Keeps typed values if lookup fails. */
   const fillFrom = async (lat, lng) => {
@@ -133,11 +134,11 @@ export default function AddressScreen() {
                 value={query}
                 onChangeText={setQuery}
                 placeholder="Search area, street or landmark"
-                right={searching ? <ActivityIndicator size="small" color={colors.primary} /> : null}
+                right={searching && canSearch ? <ActivityIndicator size="small" color={colors.primary} /> : null}
               />
-              {suggestions.length > 0 && (
+              {visibleSuggestions.length > 0 && (
                 <Card style={{ padding: 0, overflow: 'hidden' }}>
-                  {suggestions.map((s, i) => (
+                  {visibleSuggestions.map((s, i) => (
                     <Pressable
                       key={`${s.lat},${s.lng},${i}`}
                       onPress={() => pickSuggestion(s)}

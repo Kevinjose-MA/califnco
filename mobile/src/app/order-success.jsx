@@ -31,7 +31,7 @@ export default function OrderSuccess() {
       <Animated.View entering={FadeInUp.delay(150)} style={{ alignItems: 'center', gap: spacing.sm }}>
         <AppText size="xxl" weight="800">Order placed!</AppText>
         <AppText muted style={{ textAlign: 'center' }}>
-          {paid ? 'Payment received. ' : ''}We'll notify you as your order moves along.
+          {paid ? 'Payment received. ' : ''}{"We'll notify you as your order moves along."}
         </AppText>
       </Animated.View>
 

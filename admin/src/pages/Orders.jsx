@@ -133,8 +133,18 @@ function OrderDetail({ order }) {
   const [saving, setSaving] = useState(false);
   const a = order.address || {};
 
+  const isFinal = order.status === 'cancelled';
+
   const save = async () => {
     if (next === order.status) return;
+    if (
+      next === 'cancelled' &&
+      !window.confirm(
+        `Cancel ${order.orderNumber}? Stock will be returned${order.payment?.status === 'paid' ? ' and the Razorpay payment refunded' : ''}. This can't be undone.`
+      )
+    ) {
+      return;
+    }
     setSaving(true);
     try {
       const update = {
@@ -151,6 +161,9 @@ function OrderDetail({ order }) {
       notifyOrderStatus(order.id)
         .then((r) => {
           const parts = ['push', 'email', 'sms'].map((c) => `${c}: ${String(r[c] || 'n/a').split(' (')[0]}`);
+          if (r.cancellation) {
+            parts.unshift(`stock ${r.cancellation.restocked ? 'returned' : 'unchanged'}`, `refund: ${String(r.cancellation.refund).split(' (')[0]}`);
+          }
           const anyFailed = parts.some((p) => p.includes('failed'));
           (anyFailed ? toast.warning : toast.info)('Customer notification', { description: parts.join(' · ') });
         })
@@ -174,12 +187,16 @@ function OrderDetail({ order }) {
       <section className="rounded-xl bg-slate-50 p-4">
         <label className="mb-2 block font-semibold" htmlFor="status">Update status</label>
         <div className="flex gap-2">
-          <select id="status" className={inputClass} value={next} onChange={(e) => setNext(e.target.value)}>
+          <select id="status" className={inputClass} value={next} onChange={(e) => setNext(e.target.value)} disabled={isFinal}>
             {ORDER_STATUSES.map((s) => <option key={s} value={s}>{labelOf(s)}</option>)}
           </select>
-          <Button onClick={save} disabled={saving || next === order.status}>{saving ? 'Saving…' : 'Save'}</Button>
+          <Button onClick={save} disabled={isFinal || saving || next === order.status}>{saving ? 'Saving…' : 'Save'}</Button>
         </div>
-        <p className="mt-2 text-xs text-slate-500">The customer sees the change instantly in the app and gets a notification.</p>
+        <p className="mt-2 text-xs text-slate-500">
+          {isFinal
+            ? 'Cancelled orders are final: stock was returned and online payments refunded.'
+            : 'The customer sees the change instantly in the app and gets a notification.'}
+        </p>
       </section>
 
       <section>

@@ -21,7 +21,6 @@ export const pushSupported = !isExpoGo && Device.isDevice && Platform.OS !== 'we
 let Notifications = null;
 function lib() {
   if (!pushSupported) return null;
-  // eslint-disable-next-line global-require
   if (!Notifications) Notifications = require('expo-notifications');
   return Notifications;
 }

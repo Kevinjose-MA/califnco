@@ -3,7 +3,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -31,11 +31,6 @@ export default function NewBooking() {
   const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (params.type) setType(params.type);
-    if (params.product) setProductName(params.product);
-  }, [params.type, params.product]);
 
   // Quick-pick: purifiers and dispensers are what people usually book service for.
   const suggestions = useMemo(
