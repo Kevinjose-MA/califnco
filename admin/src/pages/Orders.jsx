@@ -148,7 +148,13 @@ function OrderDetail({ order }) {
       toast.success(`${order.orderNumber} marked ${labelOf(next)}`);
 
       // Notifications must never block the status change itself.
-      notifyOrderStatus(order.id).catch((e) => toast.warning(`Status saved, but notifying the customer failed: ${e.message}`));
+      notifyOrderStatus(order.id)
+        .then((r) => {
+          const parts = ['push', 'email', 'sms'].map((c) => `${c}: ${String(r[c] || 'n/a').split(' (')[0]}`);
+          const anyFailed = parts.some((p) => p.includes('failed'));
+          (anyFailed ? toast.warning : toast.info)('Customer notification', { description: parts.join(' · ') });
+        })
+        .catch((e) => toast.warning(`Status saved, but notifying the customer failed: ${e.message}`));
     } catch (e) {
       toast.error(`Could not update: ${e.code || e.message}`);
     } finally {

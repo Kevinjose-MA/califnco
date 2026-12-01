@@ -13,11 +13,12 @@ import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
 import { ProductsProvider } from '@/context/ProductsContext';
 import { ThemeProvider, useTheme } from '@/context/ThemeContext';
+import { listenForTaps, registerForPush, setupNotifications } from '@/lib/push';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
-  const { status, profile } = useAuth();
+  const { status, profile, user } = useAuth();
   const { colors, isDark } = useTheme();
 
   useEffect(() => {
@@ -27,6 +28,21 @@ function RootNavigator() {
   const ready = status === 'ready';
   const dealerBlocked = ready && profile?.role === 'dealer' && profile?.dealerStatus !== 'approved';
   const canShop = ready && !dealerBlocked;
+
+  // Push (FCM): register this phone once the user can shop; open orders on tap.
+  // No-ops in Expo Go, where remote push isn't available.
+  const uid = user?.uid;
+  useEffect(() => {
+    if (!canShop || !uid) return undefined;
+    let stopTaps = () => {};
+    setupNotifications()
+      .then(() => registerForPush(uid))
+      .then((msg) => console.log('[push]', msg))
+      .finally(() => {
+        stopTaps = listenForTaps();
+      });
+    return () => stopTaps();
+  }, [canShop, uid]);
 
   const base = isDark ? DarkTheme : DefaultTheme;
   const navTheme = {

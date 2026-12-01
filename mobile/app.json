@@ -18,7 +18,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.kevin.aquapure"
+      "package": "com.kevin.aquapure",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "single",
@@ -38,6 +39,13 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "AquaPure uses your location to fill in your delivery and service address."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0B74D1",
+          "defaultChannel": "orders"
         }
       ]
     ],

@@ -134,7 +134,22 @@ App                              API (/api)                        Razorpay     
 
 ## 6. Notifications
 
-_To be filled in at step 7._
+```
+order placed (verify / cod)  ─┐
+admin changes status ────────┼─► API notifyForOrder(orderId, status)
+                              │      ├─ FCM push  → users/{uid}.fcmTokens (firebase-admin messaging)
+                              │      ├─ Email     → EmailJS REST API (template vars: to_email, customer_name,
+                              │      │                order_id, items, total, payment_status, address)
+                              │      └─ SMS       → TextBee (sends via your own Android phone's SIM)
+                              └─ each channel: own try/catch + 8 s timeout, run in parallel (Promise.allSettled)
+```
+
+- **Never blocks orders:** every channel catches its own errors; the order is already written before notifications start. The admin panel shows a toast with the per-channel result (`push: sent · email: sent · sms: sent`).
+- **Awaited before responding:** on Vercel a function can be frozen right after it sends the response, so notifications are awaited (in parallel, with timeouts) instead of fire-and-forget.
+- **Push tokens:** the app calls `getDevicePushTokenAsync()`, which on Android *is* the FCM registration token, and saves it with `arrayUnion` (no duplicates). Logout removes it with `arrayRemove`. When FCM reports a token as unregistered, the API deletes it.
+- **Expo Go:** Android remote push isn't available in Expo Go (SDK 53+), so `lib/push.js` loads `expo-notifications` lazily and skips everything there. Push works in the EAS **development** and **preview** builds, which include `google-services.json`.
+- **Tap handling:** notifications carry `data.orderId`; tapping one opens `/order/{id}` (also when the app was closed: `getLastNotificationResponseAsync`).
+- **Android channel:** the app creates channel `orders` (high importance) and the API sends with `channelId: 'orders'`.
 
 ## 7. Instagram automation
 

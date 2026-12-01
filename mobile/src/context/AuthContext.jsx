@@ -15,6 +15,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 
 import { auth, db } from '@/lib/firebase';
 import { makeReferralCode } from '@/lib/format';
+import { unregisterPush } from '@/lib/push';
 
 const AuthContext = createContext(null);
 
@@ -111,7 +112,12 @@ export function AuthProvider({ children }) {
       /** Owner-editable fields only; rules reject changes to role/dealerStatus. */
       updateProfile: (fields) => updateDoc(doc(db, 'users', auth.currentUser.uid), fields),
 
-      logout: () => signOut(auth),
+      // Remove this phone's push token first, so the next person using this
+      // phone doesn't get the previous user's order notifications.
+      logout: async () => {
+        await unregisterPush(auth.currentUser?.uid);
+        return signOut(auth);
+      },
     }),
     [user, profile, status]
   );
