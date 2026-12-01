@@ -64,6 +64,32 @@ Product IDs are **slugs** (e.g. `ro-membrane-80-gpd`), which makes the seed scri
 - The admin account is created by `scripts/seed.js` from `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 - Dealers: register → `pending` → admin approves in the panel → `approved` → the app unlocks wholesale prices.
 
+## 4b. Mobile app structure
+
+```
+mobile/src/
+  app/                    Expo Router: every file is a screen
+    _layout.jsx           providers + Stack.Protected guards (who may see which screens)
+    (auth)/login, register
+    pending.jsx           dealer waiting for / rejected from approval
+    (tabs)/index, shop, cart, profile
+    product/[id].jsx      detail + zoomable lightbox
+  context/
+    AuthContext           Firebase Auth + live users/{uid} profile (onSnapshot)
+    ProductsContext       loads the 55 active products once, filters in memory
+    CartContext           { productId, qty } per user+role in AsyncStorage
+    ThemeContext          system / light / dark, remembered
+  lib/firebase.js         initializeAuth with AsyncStorage persistence
+  lib/format.js           pricing rules (unitPriceFor, minQtyFor, maxQtyFor), INR formatting
+```
+
+- **Routing by role:** `_layout.jsx` computes `signedOut / dealerBlocked / canShop` and wraps screens in `<Stack.Protected guard={...}>`. When the guard flips (login, logout, admin approves a dealer) Expo Router redirects by itself, so screens contain no redirect logic.
+- **Live dealer approval:** the profile is an `onSnapshot` listener, so when the admin sets `dealerStatus: 'approved'` the dealer's "Waiting for approval" screen turns into the shop without re-login.
+- **Pricing:** one function, `unitPriceFor(product, profile)`, decides customer vs dealer price everywhere (cards, detail, cart). The cart stores only IDs and quantities, never prices, and `/api` recalculates totals from Firestore at checkout.
+- **Dealer quantities:** `minQtyFor` = `minDealerQty`, steppers clamp to it, and dealers get a `+10` bulk button.
+- **Images:** Cloudinary URLs get `w_400,c_limit,q_auto,f_auto` inserted for lists, so phones download ~20 KB thumbnails instead of full images.
+- **Lightbox:** Gesture Handler v3 hooks (`usePinchGesture`, `usePanGesture`, `useTapGesture`) drive Reanimated shared values on the UI thread.
+
 ## 5. Payment verification (Razorpay)
 
 _To be filled in at step 4._
