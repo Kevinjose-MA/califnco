@@ -1,0 +1,13 @@
+{
+  "name": "aquapure-daily-post",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Node fallback for the n8n daily Instagram workflow (no dependencies)",
+  "scripts": {
+    "post": "node post.js",
+    "dry-run": "node post.js --dry-run"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

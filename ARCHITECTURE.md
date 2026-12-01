@@ -153,7 +153,24 @@ admin changes status ────────┼─► API notifyForOrder(orderI
 
 ## 7. Instagram automation
 
-_To be filled in at step 8._
+Same pipeline in two runners: **n8n** (`automation/workflow.json`, Docker) and a **Node script** (`automation/node/post.js`) that GitHub Actions runs on cron as a fallback.
+
+```
+10:00 IST ─► GET /api/automation/next-product   (x-automation-secret; round-robin, categories alternate)
+          ─► Gemini generateContent              responseSchema → { caption, hashtags[], imagePrompt }
+          ─► Hugging Face router (FLUX.1-schnell via fal-ai provider)
+                └─ error output (402 no credits / 429 / other) ─► Pollinations FLUX.1-schnell
+          ─► Cloudinary signed upload            signature = sha1(params + API secret)  (n8n: Crypto node)
+          ─► IG Graph: POST /{ig-user}/media → poll status_code until FINISHED → POST /media_publish
+          ─► POST /api/automation/log            → automationPosts/{id}; advances automation/state only if posted
+```
+
+- **Why the API owns "which product":** n8n doesn't need Firestore credentials; the API (already holding the Admin SDK) exposes two small endpoints protected by a shared secret compared with `timingSafeEqual`.
+- **Retry-friendly rotation:** `lastPostedProductIndex` moves only on `status: 'posted'`, so a failed day retries the same product.
+- **Structured AI output:** Gemini's `responseMimeType: application/json` + `responseSchema` guarantees parseable caption/hashtags/prompt instead of scraping free text.
+- **Fallback image provider:** HF free credits run out quickly (we hit HTTP 402 during testing), so the HTTP node's error output routes to Pollinations; the Node script does the same in `generateImage()`.
+- **Instagram container flow:** Instagram fetches the image from the public Cloudinary URL asynchronously, so the workflow polls the container every 5 s (max 12 times) before publishing.
+- **No double posting:** the GitHub Actions schedule only runs when the repo variable `ENABLE_DAILY_POST` is `true`; keep it off while n8n is active.
 
 ## 8. Seed script
 

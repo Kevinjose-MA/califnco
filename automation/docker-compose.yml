@@ -1,0 +1,49 @@
+# n8n for the daily AquaPure Instagram post.
+#
+#   cd automation
+#   docker compose up -d          -> open http://localhost:5678
+#
+# All keys come from automation/.env (same file the Node fallback uses).
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: aquapure-n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    env_file:
+      - .env
+    environment:
+      # Schedule Trigger runs in this timezone (10:00 = 10:00 IST).
+      - GENERIC_TIMEZONE=Asia/Kolkata
+      - TZ=Asia/Kolkata
+      # The workflow reads keys with {{ $env.NAME }}; allow that.
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      - N8N_RUNNERS_ENABLED=true
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - N8N_PERSONALIZATION_ENABLED=false
+      - N8N_SECURE_COOKIE=false   # plain http on localhost
+    volumes:
+      # Persists workflows, credentials and execution history across restarts.
+      - n8n_data:/home/node/.n8n
+
+  # --- Optional WhatsApp bonus (WAHA) ------------------------------------
+  # Uncomment to run WhatsApp HTTP API next to n8n, then add an HTTP Request
+  # node after "IG: publish" that POSTs to {{ $env.WAHA_API_URL }}/api/sendText
+  # with {"session": $env.WAHA_SESSION, "chatId": $env.WAHA_CHAT_ID, "text": ...}.
+  #
+  # waha:
+  #   image: devlikeapro/waha:latest
+  #   container_name: aquapure-waha
+  #   restart: unless-stopped
+  #   ports:
+  #     - "3001:3000"
+  #   environment:
+  #     - WHATSAPP_API_KEY=${WAHA_API_KEY}
+  #     - WHATSAPP_DEFAULT_ENGINE=WEBJS
+  #   volumes:
+  #     - waha_sessions:/app/.sessions
+
+volumes:
+  n8n_data:
+  # waha_sessions:

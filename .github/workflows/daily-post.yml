@@ -1,0 +1,54 @@
+# Fallback for the n8n workflow: runs automation/node/post.js every day at
+# 10:00 IST (04:30 UTC) on GitHub's servers, so the post still goes out when
+# your PC (and Docker/n8n) is off.
+#
+# Add these in GitHub -> repo -> Settings -> Secrets and variables -> Actions:
+#   API_URL, AUTOMATION_SECRET, GEMINI_API_KEY, GEMINI_MODEL, HF_TOKEN, HF_IMAGE_MODEL,
+#   POLLINATIONS_API_KEY, CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET,
+#   IG_USER_ID, IG_ACCESS_TOKEN, IG_API_VERSION
+# and the variable ENABLE_DAILY_POST=true to switch the schedule on.
+name: Daily Instagram post
+
+on:
+  schedule:
+    - cron: '30 4 * * *' # 04:30 UTC = 10:00 IST
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Skip the Instagram publish step'
+        type: boolean
+        default: true
+
+jobs:
+  post:
+    # Scheduled runs only when the repo variable ENABLE_DAILY_POST is 'true'
+    # (Settings -> Secrets and variables -> Actions -> Variables), so n8n and
+    # this fallback never both post on the same day. Manual runs always work.
+    if: github.event_name == 'workflow_dispatch' || vars.ENABLE_DAILY_POST == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Run daily post
+        working-directory: automation/node
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          AUTOMATION_SECRET: ${{ secrets.AUTOMATION_SECRET }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_IMAGE_MODEL: ${{ secrets.HF_IMAGE_MODEL }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_API_VERSION: ${{ secrets.IG_API_VERSION }}
+        # Scheduled runs publish; manual runs are dry runs unless you untick the box.
+        run: node post.js ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '--dry-run' || '' }}
