@@ -9,7 +9,7 @@
     "start": "node server.js"
   },
   "engines": {
-    "node": ">=22"
+    "node": "24.x"
   },
   "dependencies": {
     "cors": "^2.8.6",
@@ -17,5 +17,9 @@
     "express": "^5.3.0",
     "firebase-admin": "^14.5.1",
     "razorpay": "^2.9.8"
-  }
+  },
+  "overrides": {
+    "jose": "^5.10.0"
+  },
+  "//overrides": "jwks-rsa (inside firebase-admin) require()s jose; jose v6 is ESM-only and crashes on Vercel. v5 ships a CommonJS build with the same API."
 }
