@@ -1,5 +1,5 @@
 // Cart. Dealers see a bulk-order cart: min quantities enforced, +10 shortcuts,
-// and how much they save versus retail. Checkout is wired up in step 4.
+// and how much they save versus retail.
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -113,11 +113,7 @@ export default function Cart() {
           <AppText size="lg" weight="800">Total</AppText>
           <AppText size="lg" weight="800" style={{ color: colors.primary }}>{formatINR(subtotal)}</AppText>
         </View>
-        <Button
-          title="Proceed to checkout"
-          icon="lock-closed"
-          onPress={() => Alert.alert('Coming next', 'Checkout with Razorpay / COD is added in the next build step.')}
-        />
+        <Button title="Proceed to checkout" icon="lock-closed" onPress={() => router.push('/checkout')} />
       </View>
     </SafeAreaView>
   );

@@ -60,6 +60,11 @@ function RootNavigator() {
             name="product/[id]"
             options={{ headerShown: true, title: '', headerShadowVisible: false, headerStyle: { backgroundColor: colors.background } }}
           />
+          <Stack.Screen
+            name="checkout"
+            options={{ headerShown: true, title: 'Checkout', headerShadowVisible: false, headerStyle: { backgroundColor: colors.background } }}
+          />
+          <Stack.Screen name="order-success" options={{ animation: 'fade', gestureEnabled: false }} />
         </Stack.Protected>
       </Stack>
     </NavThemeProvider>

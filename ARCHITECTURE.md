@@ -92,7 +92,37 @@ mobile/src/
 
 ## 5. Payment verification (Razorpay)
 
-_To be filled in at step 4._
+```
+App                              API (/api)                        Razorpay        Firestore
+ │ items[{productId,qty}],address │                                    │               │
+ ├──POST /payments/create-order──►│ verify ID token, load role         │               │
+ │                                │ priceCart(): read prices ──────────┼──────────────►│
+ │                                │ (dealerPrice or customerPrice)     │               │
+ │                                ├── orders.create(amount) ──────────►│               │
+ │                                │ save paymentIntents/{rzpOrderId} ──┼──────────────►│
+ │◄── razorpayOrderId, amount ────┤                                    │               │
+ │ WebView: checkout.js ─────────────────────────────────────────────►│ user pays     │
+ │◄── postMessage {order_id, payment_id, signature} ──────────────────┤               │
+ ├──POST /payments/verify────────►│ HMAC-SHA256(order_id|payment_id,   │               │
+ │                                │   KEY_SECRET) == signature ?       │               │
+ │                                ├── payments.fetch(payment_id) ─────►│ amount/status │
+ │                                │ transaction: counter++, stock--,   │               │
+ │                                │   write order from the INTENT ─────┼──────────────►│
+ │◄── { orderId, orderNumber } ───┤                                    │               │
+```
+
+**Why each step matters (interview talking points):**
+- **Client never sends prices.** `priceCart()` reads every product from Firestore and picks `dealerPrice` only if the *verified* token's user doc says `role: 'dealer'`. Editing the app or the request can't change what's charged. (Tested: sending `unitPrice: 1` is ignored.)
+- **Payment intent snapshot.** The priced cart and address are saved server-side under the Razorpay order ID at create time. At verify time the order is built from that snapshot, not from anything the client sends later.
+- **Signature check.** Razorpay signs `order_id|payment_id` with our secret. Only Razorpay and our server know the secret, so a valid HMAC proves the success message really came from Razorpay. `crypto.timingSafeEqual` avoids timing attacks.
+- **Double-check with Razorpay's API.** `payments.fetch` confirms the payment belongs to that order, the amount matches, and the status is authorized/captured.
+- **Transaction.** Order number counter (`AQ-1001`...), stock re-check plus decrement, and the order write happen atomically, so there are no duplicate numbers and no overselling.
+- **Idempotent.** The intent stores the resulting `orderId`; if the app retries verify, the same order is returned instead of a second one.
+- **Out of stock after paying.** The transaction throws 409 and the API refunds the payment via Razorpay.
+- **COD** (`POST /orders/cod`) uses the same pricing and transaction, with `payment: { method: 'cod', status: 'pending' }`.
+- **Why a WebView?** Razorpay's React Native SDK is a native module that Expo Go can't load. `checkout.js` in a WebView works in Expo Go and in builds; results come back through `window.ReactNativeWebView.postMessage`. UPI app links (`upi://`, `intent://`) are handed to Android with `Linking.openURL`.
+
+`paymentIntents/{razorpayOrderId}` and `counters/orders` are server-only; the security rules deny all client access to them.
 
 ## 6. Notifications
 
