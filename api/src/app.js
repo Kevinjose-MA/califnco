@@ -4,6 +4,7 @@ require('dotenv').config({ quiet: true });
 const cors = require('cors');
 const express = require('express');
 
+const { firebaseStatus } = require('./lib/firebaseAdmin');
 const notifyRouter = require('./routes/notify');
 const ordersRouter = require('./routes/orders');
 const paymentsRouter = require('./routes/payments');
@@ -22,7 +23,15 @@ app.use(
 app.use(express.json({ limit: '100kb' }));
 
 const api = express.Router();
-api.get('/health', (_req, res) => res.json({ ok: true, service: 'aquapure-api', time: new Date().toISOString() }));
+// Health check: reports which required settings are missing (names only, never values)
+// and whether Firebase Admin could start. Handy right after a Vercel deploy.
+const REQUIRED_ENV = ['FIREBASE_PROJECT_ID', 'FIREBASE_CLIENT_EMAIL', 'FIREBASE_PRIVATE_KEY', 'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET'];
+api.get('/health', (_req, res) => {
+  const missingEnv = REQUIRED_ENV.filter((k) => !process.env[k]);
+  const firebase = firebaseStatus();
+  const ok = missingEnv.length === 0 && firebase === 'ok';
+  res.status(ok ? 200 : 500).json({ ok, service: 'aquapure-api', firebase, missingEnv, time: new Date().toISOString() });
+});
 api.use('/payments', paymentsRouter);
 api.use('/orders', ordersRouter);
 api.use('/notify', notifyRouter);
