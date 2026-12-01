@@ -33,6 +33,12 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "AquaPure uses your location to fill in your delivery and service address."
+        }
       ]
     ],
     "experiments": {

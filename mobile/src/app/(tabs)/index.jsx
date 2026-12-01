@@ -65,6 +65,20 @@ export default function Home() {
           <Ionicons name={dealer ? 'pricetags' : 'water'} size={52} color="rgba(255,255,255,0.35)" />
         </Animated.View>
 
+        {/* Service shortcut */}
+        <PressableScale
+          onPress={() => router.push('/service/new')}
+          style={[styles.service, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={[styles.catIcon, { backgroundColor: colors.primarySoft }]}>
+            <Ionicons name="construct" size={20} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppText weight="700">Book a service</AppText>
+            <AppText size="xs" muted>Installation, repair, filter change, AMC</AppText>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        </PressableScale>
+
         {/* Categories */}
         <Section title="Shop by category" />
         <View style={styles.catGrid}>
@@ -142,4 +156,5 @@ const styles = StyleSheet.create({
   cat: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: spacing.md, paddingHorizontal: 4, borderRadius: radius.md, borderWidth: 1 },
   catIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   carousel: { paddingHorizontal: spacing.lg, gap: spacing.md },
+  service: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginHorizontal: spacing.lg, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1 },
 });

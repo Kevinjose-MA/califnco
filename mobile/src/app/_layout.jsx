@@ -69,6 +69,13 @@ function RootNavigator() {
             name="order/[id]"
             options={{ headerShown: true, title: 'Order', headerShadowVisible: false, headerStyle: { backgroundColor: colors.background } }}
           />
+          {['address', 'edit-profile', 'service/index', 'service/new'].map((name) => (
+            <Stack.Screen
+              key={name}
+              name={name}
+              options={{ headerShown: true, headerShadowVisible: false, headerStyle: { backgroundColor: colors.background } }}
+            />
+          ))}
         </Stack.Protected>
       </Stack>
     </NavThemeProvider>

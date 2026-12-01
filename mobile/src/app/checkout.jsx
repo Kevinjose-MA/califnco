@@ -2,7 +2,7 @@
 // The app sends only { productId, qty } + address; the API prices everything.
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -41,6 +41,16 @@ export default function Checkout() {
   const [lastFailure, setLastFailure] = useState(null);
 
   const set = (k) => (v) => setAddress((a) => ({ ...a, [k]: v }));
+
+  // When the user picks an address on the map screen it's saved to their
+  // profile; reflect it here as soon as the profile listener updates.
+  // Keyed on the address *content*: the profile object is new on every snapshot,
+  // and we don't want unrelated profile updates to overwrite what's being typed.
+  const savedKey = [saved.line, saved.city, saved.state, saved.pincode].join('|');
+  useEffect(() => {
+    if (saved.line) setAddress({ line: saved.line, city: saved.city || '', state: saved.state || '', pincode: saved.pincode || '' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedKey]);
   const payload = () => ({
     items: lines.map((l) => ({ productId: l.productId, qty: l.qty })),
     address: { ...address, lat: saved.lat ?? null, lng: saved.lng ?? null },
@@ -150,7 +160,11 @@ export default function Checkout() {
           <Card style={{ gap: spacing.md }}>
             <View style={styles.cardTitle}>
               <Ionicons name="location-outline" size={20} color={colors.primary} />
-              <AppText weight="700" size="lg">Delivery address</AppText>
+              <AppText weight="700" size="lg" style={{ flex: 1 }}>Delivery address</AppText>
+              <Pressable onPress={() => router.push('/address')} hitSlop={8} style={styles.mapLink}>
+                <Ionicons name="map-outline" size={16} color={colors.primary} />
+                <AppText size="sm" weight="700" style={{ color: colors.primary }}>Pick on map</AppText>
+              </Pressable>
             </View>
             <Input label="House / flat, street, area" value={address.line} onChangeText={set('line')} placeholder="12, MG Road, near City Mall" error={errors.line} multiline />
             <View style={styles.row}>
@@ -241,6 +255,7 @@ export default function Checkout() {
 const styles = StyleSheet.create({
   container: { padding: spacing.lg, gap: spacing.lg, paddingBottom: 120 },
   cardTitle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  mapLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   row: { flexDirection: 'row', gap: spacing.md },
   saveRow: { flexDirection: 'row', alignItems: 'center' },
   method: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.md, borderWidth: 1.5 },
