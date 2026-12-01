@@ -40,6 +40,15 @@ Two runners, same steps:
 6. **Test:** click **Execute workflow**. With Instagram keys empty it ends at **Log: dry run**; click any node to see its input/output (caption, image URL, etc.).
 7. **Switch the schedule on:** toggle **Active** (top-right). n8n now runs it daily at 10:00 IST while the container is running.
 
+### Option A2: n8n without Docker
+
+If Docker Desktop won't install (WSL 2 / virtualization issues), run the same n8n directly with Node:
+```
+cd automation
+.\start-n8n.ps1
+```
+It uses Node 24 (n8n supports Node 20–24; it picks fnm's Node 24 if your default is newer), installs n8n into `automation/n8n-local/` on first run, loads `automation/.env`, applies the same settings as `docker-compose.yml`, and keeps data in `automation/n8n_data/`. Then follow steps 3–7 above. Keep the window open; the schedule runs while n8n is running.
+
 ## Option B: Node fallback / GitHub Actions
 
 Local test (Node 22+, no `npm install` needed):

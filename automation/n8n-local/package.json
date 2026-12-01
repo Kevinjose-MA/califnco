@@ -1,0 +1,8 @@
+{
+  "name": "aquapure-n8n-local",
+  "private": true,
+  "description": "n8n without Docker, started by ../start-n8n.ps1 (needs Node 20-24)",
+  "dependencies": {
+    "n8n": "^2.49.9"
+  }
+}
