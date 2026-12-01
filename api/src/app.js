@@ -4,6 +4,7 @@ require('dotenv').config({ quiet: true });
 const cors = require('cors');
 const express = require('express');
 
+const notifyRouter = require('./routes/notify');
 const ordersRouter = require('./routes/orders');
 const paymentsRouter = require('./routes/payments');
 
@@ -24,6 +25,7 @@ const api = express.Router();
 api.get('/health', (_req, res) => res.json({ ok: true, service: 'aquapure-api', time: new Date().toISOString() }));
 api.use('/payments', paymentsRouter);
 api.use('/orders', ordersRouter);
+api.use('/notify', notifyRouter);
 app.use('/api', api);
 
 app.use((_req, res) => res.status(404).json({ error: 'Not found' }));

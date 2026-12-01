@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #e3f1fd;
+  --color-brand-100: #c7e3fb;
+  --color-brand-500: #0b74d1;
+  --color-brand-600: #075aa6;
+  --color-brand-700: #05467f;
+}
+
+/* Brief highlight for rows that just arrived via onSnapshot */
+@keyframes flash-new {
+  0% { background-color: #fef9c3; }
+  100% { background-color: transparent; }
+}
+.row-new { animation: flash-new 6s ease-out; }
