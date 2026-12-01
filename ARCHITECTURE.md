@@ -90,6 +90,14 @@ mobile/src/
 - **Images:** Cloudinary URLs get `w_400,c_limit,q_auto,f_auto` inserted for lists, so phones download ~20 KB thumbnails instead of full images.
 - **Lightbox:** Gesture Handler v3 hooks (`usePinchGesture`, `usePanGesture`, `useTapGesture`) drive Reanimated shared values on the UI thread.
 
+## 4c. Admin panel and deployment
+
+- **Admin panel** (`/admin`, Vite + React + Tailwind) signs in with Firebase Auth and only proceeds if `users/{uid}.role == 'admin'`; anyone else is signed straight out. Security rules enforce the same thing server-side, so hiding UI is not the protection.
+- **Live data:** `LiveData.jsx` opens three `onSnapshot` listeners once (orders, dealers, service tickets). Firestore pushes changes over a websocket, so a phone order shows up in about a second. The first snapshot is skipped for toasts; later `docChanges()` of type `added` trigger the toast, beep and row highlight.
+- **Status change:** the drawer writes `status` + `arrayUnion({status, at: Timestamp.now()})` to `statusHistory` directly to Firestore (allowed by the admin rule), then calls `POST /api/notify/order-status` so the server can send push/email/SMS with its secrets. A notification failure only shows a warning toast; the status change already succeeded.
+- **Deployment:** two Vercel projects from the same repo. `api` (Root Directory `api`, no build, Express in `api/api/index.js`, all paths rewritten to it) and `admin` (Root Directory `admin`, Vite build to `dist`, SPA rewrite to `index.html`). `vercel.json` in each folder pins the build so dashboard presets can't break it.
+- **CORS:** only origins listed in `CORS_ORIGIN` get `Access-Control-Allow-Origin`; the mobile app sends no Origin header, so it's unaffected.
+
 ## 5. Payment verification (Razorpay)
 
 ```

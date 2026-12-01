@@ -4,6 +4,13 @@ Water purifier store: Expo mobile app (customer + dealer), React admin panel, Ex
 
 > Full setup steps, live links and test credentials will be added at the end of the build (step 11).
 
+## Live links
+
+| What | URL |
+|---|---|
+| Admin panel | https://califnco-rho.vercel.app |
+| API health | https://api-five-alpha-24.vercel.app/api/health |
+
 ## Repo layout
 
 ```
@@ -31,3 +38,4 @@ node seed.js            # all 55 products + admin user (safe to re-run)
 | Planned | Used instead | Why |
 |---|---|---|
 | Hugging Face / Cloudflare Workers AI for the 55 seed images | **Pollinations** (`gen.pollinations.ai`, model FLUX.1-schnell) with a free API key | HF free credit is too small for 55 images and no Cloudflare account was set up. Pollinations without a key now only serves a low-quality watermarked model, so a free key from enter.pollinations.ai is required (≈0.002 pollen per image). |
+| `jose` v6 (pulled in by `firebase-admin` → `jwks-rsa`) | **`jose` v5** via npm `overrides` in `api/package.json` | v6 is ESM-only; `jwks-rsa` loads it with `require()`, which crashed the function on Vercel (`FUNCTION_INVOCATION_FAILED`). v5 has a CommonJS build with the same API. |
