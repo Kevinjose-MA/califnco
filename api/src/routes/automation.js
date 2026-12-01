@@ -26,10 +26,29 @@ function requireAutomationSecret(req, _res, next) {
 
 router.use(requireAutomationSecret);
 
-/** Active products in a stable order (by slug), so the rotation is predictable. */
+const CATEGORY_ORDER = ['Water Purifiers', 'Dispensers', 'Pumps', 'Filters', 'Spares'];
+
+/**
+ * Active products in a stable rotation that alternates categories
+ * (purifier, dispenser, pump, filter, spare, purifier, ...) so the feed stays
+ * varied and starts with the headline products. Within a category: by slug.
+ */
 async function activeProducts() {
   const snap = await db.collection('products').where('active', '==', true).get();
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.id.localeCompare(b.id));
+  const byCat = new Map(CATEGORY_ORDER.map((c) => [c, []]));
+  snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .forEach((p) => {
+      if (!byCat.has(p.category)) byCat.set(p.category, []);
+      byCat.get(p.category).push(p);
+    });
+  const queues = [...byCat.values()];
+  const out = [];
+  for (let round = 0; out.length < snap.size; round++) {
+    for (const q of queues) if (q[round]) out.push(q[round]);
+  }
+  return out;
 }
 
 router.get('/next-product', async (_req, res) => {
