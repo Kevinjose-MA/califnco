@@ -1,0 +1,47 @@
+# EAS Build uploads from the REPOSITORY ROOT (the app is in /mobile of a monorepo),
+# and when this file exists it is used INSTEAD of every .gitignore.
+#
+# Goal: upload only what the mobile build needs, INCLUDING two files git ignores:
+#   - mobile/.env                  only EXPO_PUBLIC_* values, which are compiled into the
+#                                  app anyway (Firebase web config, API URL, Razorpay key
+#                                  ID, Geoapify key). No server secrets live in this file.
+#   - mobile/google-services.json  required by the build for FCM; also shipped in the APK.
+#
+# Everything with real secrets (api/.env, automation/.env, service accounts) is
+# excluded by excluding those whole folders.
+
+# --- other parts of the monorepo: not needed for the app, and contain secrets ---
+/api/
+/admin/
+/automation/
+/scripts/
+/.claude/
+/.vscode/
+*firebase-adminsdk*.json
+service-account*.json
+
+# --- dependencies / build output ---
+node_modules/
+.expo/
+dist/
+web-build/
+mobile/android/
+mobile/ios/
+mobile/.claude/
+mobile/.vscode/
+*.tsbuildinfo
+expo-env.d.ts
+
+# --- signing / misc ---
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+.metro-health-check*
+npm-debug.*
+*.log
+.DS_Store
+Thumbs.db
