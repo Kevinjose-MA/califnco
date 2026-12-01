@@ -1,0 +1,15 @@
+{
+  "name": "aquapure-scripts",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Firestore seed script (reads ../api/.env)",
+  "scripts": {
+    "seed:sample": "node seed.js --sample",
+    "seed": "node seed.js"
+  },
+  "dependencies": {
+    "cloudinary": "^2.11.0",
+    "dotenv": "^18.0.10",
+    "firebase-admin": "^13.10.0"
+  }
+}

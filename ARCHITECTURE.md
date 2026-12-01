@@ -1,0 +1,85 @@
+# AquaPure — Architecture
+
+> Living document. Updated after each build step so it can be used to explain the system in an interview.
+
+## 1. Big picture
+
+```
+ ┌──────────────────────┐          ┌──────────────────────┐
+ │  Mobile app (Expo)   │          │ Admin panel (Vite)   │
+ │  customer / dealer   │          │ role == 'admin'      │
+ └───┬──────────┬───────┘          └────┬──────────┬──────┘
+     │ reads    │ money actions         │ live     │ status change
+     │ (rules)  │ (ID token)            │ onSnapshot│ → notify
+     ▼          ▼                       ▼          ▼
+ ┌────────────────────┐   Admin SDK  ┌──────────────────────────┐
+ │  Cloud Firestore   │◄─────────────│  /api  (Express on Vercel)│
+ │  (Spark plan)      │              │  Razorpay, FCM, EmailJS,  │
+ └────────────────────┘              │  TextBee, automation      │
+          ▲                          └───────────┬──────────────┘
+          │ Admin SDK (seed)                     │ x-automation-secret
+ ┌────────┴───────────┐              ┌───────────┴──────────────┐
+ │ /scripts/seed.js   │              │ /automation (n8n daily)  │
+ │ Pollinations →     │              │ Gemini → HF image →      │
+ │ Cloudinary         │              │ Cloudinary → Instagram   │
+ └────────────────────┘              └──────────────────────────┘
+```
+
+**Rule of thumb:** clients read directly from Firestore (fast, real-time, protected by security rules); anything involving **money or trust** (creating orders, verifying payments, sending notifications) goes through `/api`, which uses the Firebase **Admin SDK** and bypasses rules.
+
+## 2. Why each technology
+
+| Choice | Why |
+|---|---|
+| Firebase Auth + Firestore (Spark) | Free, real-time listeners (`onSnapshot`) give the live admin dashboard for free, and security rules replace a lot of backend code. |
+| No Cloud Functions / Storage | Not available on the free Spark plan. Server logic lives in `/api` on Vercel; images live on Cloudinary. |
+| Express on Vercel serverless | Familiar MERN-style code, free hosting, one deploy for all endpoints. |
+| Cloudinary | Free image hosting + CDN + on-the-fly resizing (`w_400`, `f_auto`) for fast mobile lists. |
+| Pollinations (seed images) | Free FLUX.1-schnell image generation with a free key; enough credit for 55 product photos. |
+| Expo + Expo Router | Runs in Expo Go during development (no Android Studio), file-based routing like Next.js. |
+| Razorpay via WebView | Razorpay's native SDK doesn't run in Expo Go; the web `checkout.js` inside a WebView does. |
+| Leaflet/OSM + Geoapify | Free maps and geocoding; no Google Maps billing account needed. |
+
+## 3. Data model (Firestore)
+
+| Collection | Purpose | Who writes |
+|---|---|---|
+| `users/{uid}` | Profile, `role` (`customer`/`dealer`/`admin`), `dealerStatus`, address, `fcmTokens[]`, `referralCode` | Owner (create/update, but never `role`/`dealerStatus`), admin, seed script |
+| `products/{slug}` | Catalog with `customerPrice` and `dealerPrice`, `minDealerQty`, `stock`, `imageUrl` | Seed script / admin |
+| `orders/{id}` | Items, totals, address, `payment{}`, `status`, `statusHistory[]` | **Only `/api`** (create); admin (status updates) |
+| `serviceRequests/{id}` | Installation / repair / AMC bookings | Owner (create), admin (update) |
+| `counters/orders` | Running number for human-friendly `AQ-1042` order numbers | Only `/api` (transaction) |
+| `automation/state`, `automationPosts/{id}` | Which product was posted last; log of Instagram posts | Only `/api` |
+
+Product IDs are **slugs** (e.g. `ro-membrane-80-gpd`), which makes the seed script idempotent: re-running updates the same docs instead of creating duplicates.
+
+## 4. Auth and roles
+
+- Sign-in is Firebase Auth (email/password). The **role lives in `users/{uid}.role`**, not in custom claims, so it can be read by both clients and rules.
+- Security rules (`firestore.rules`) enforce:
+  - On sign-up a user can only create themselves as `customer`, or `dealer` with `dealerStatus: 'pending'`. Nobody can self-register as admin.
+  - Owners can edit their profile but the rule `diff().affectedKeys().hasAny(['role','dealerStatus'])` blocks self-promotion or self-approval.
+  - `isAdmin()` does a `get()` on the caller's user doc and checks `role == 'admin'`.
+  - Orders cannot be created by clients at all — only via `/api`.
+- The admin account is created by `scripts/seed.js` from `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+- Dealers: register → `pending` → admin approves in the panel → `approved` → the app unlocks wholesale prices.
+
+## 5. Payment verification (Razorpay)
+
+_To be filled in at step 4._
+
+## 6. Notifications
+
+_To be filled in at step 7._
+
+## 7. Instagram automation
+
+_To be filled in at step 8._
+
+## 8. Seed script
+
+`scripts/seed.js` (reads `api/.env`):
+1. For each product in `scripts/products.js`, derive `slug`, `dealerPrice` (20–30% below customer price), `minDealerQty`, `stock`, `rating`.
+2. If the product has no `imageUrl` yet: build a studio-photo prompt from the product's `subject`, generate with Pollinations (FLUX.1-schnell, fixed seed per product), upload to Cloudinary `califnco/products/<slug>`.
+3. `set(..., { merge: true })` so re-runs are safe and keep `createdAt` and `stock`.
+4. Create/update the admin Auth user and `users/{uid}.role = 'admin'`.
