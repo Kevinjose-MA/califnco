@@ -44,18 +44,19 @@ No real money is charged.
 
 | Method | Use this | Result |
 |---|---|---|
-| UPI | `success@razorpay` | Payment succeeds |
-| UPI | `failure@razorpay` | Payment fails |
-| Card | `4100 2800 0000 1007`, any future expiry, any CVV, any name | Succeeds; pick **Success** on the test bank page |
-| Netbanking | Any bank, then **Success** | Payment succeeds |
+| Card (recommended) | `4100 2800 0000 1007`, any future expiry, any CVV, OTP of 4–10 digits (e.g. `1234`) | Payment succeeds |
+| Card, failure | Same card, OTP below 4 digits | Payment fails |
+| Netbanking | Any bank, then **Success** on the test bank page | Payment succeeds |
+| UPI | `success@razorpay` / `failure@razorpay` (lowercase, no spaces) | Succeeds / fails. If the checkout says the UPI ID is invalid, use the card instead. |
 
-Cash on delivery is also available at checkout. COD orders are created as `pending` payment and become `paid` when the admin marks them **Delivered**.
-
-If the test card is ever rejected, use another domestic card from [Razorpay's test card list](https://razorpay.com/docs/payments/payments/test-card-details/), or use UPI.
+**Notes on test payments:**
+- Keep online test orders **under ₹50,000**. Larger single payments can be refused with "limit exceeded" because of the Razorpay account's transaction limit. Use **Cash on delivery** for large dealer bulk orders.
+- Cash on delivery is available at checkout. COD orders are created as `pending` payment and become `paid` when the admin marks them **Delivered**.
+- More test cards are in [Razorpay's test card list](https://razorpay.com/docs/payments/payments/test-card-details/).
 
 ## What to try
 
-1. **Customer (app):** browse the 55 products, add to cart and check out with Razorpay UPI `success@razorpay`. After paying, the order appears under **Orders** with a live status timeline.
+1. **Customer (app):** browse the 55 products, add to cart and check out with the Razorpay test card `4100 2800 0000 1007` (OTP `1234`), keeping the total under ₹50,000. After paying, the order appears under **Orders** with a live status timeline.
 2. **Admin panel:** the new order appears at the top of **Orders** straight away, with a toast and a highlight. Change its status, and the phone receives a push notification. The status also updates in the app instantly.
 3. **Dealer (app):** shows wholesale prices (20–30% lower) with a minimum quantity for bulk orders. Dealer orders are tagged **Bulk / Dealer** in the admin panel.
 4. **Service booking:** in the app, go to **Home → Book a service** (installation, repair, filter change and so on). In the admin panel, open **Service desk** to assign the request and move it through each status.

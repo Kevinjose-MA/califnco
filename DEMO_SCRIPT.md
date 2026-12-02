@@ -39,7 +39,7 @@ Show the README's live links. Say:
 2. Open **Cart**, change a quantity and tap **Checkout**.
 3. Show the address: the saved address, or **Pick on map**. Briefly show the OpenStreetMap pin.
 4. Choose **Pay online**. The Razorpay test checkout opens.
-5. Pay with **UPI → `success@razorpay`**, then approve.
+5. Pay by **Card**: `4100 2800 0000 1007`, any future expiry, any CVV, OTP `1234`. Keep the cart **under ₹50,000**; use COD for big bulk orders.
 6. The **Order placed** screen shows the order number (e.g. `AQ-0012`). Say it out loud.
 
 ### 4. It's already in the admin panel (30 s): laptop, Tab A
