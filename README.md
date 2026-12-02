@@ -61,7 +61,7 @@ No real money is charged.
 3. **Dealer (app):** shows wholesale prices (20–30% lower) with a minimum quantity for bulk orders. Dealer orders are tagged **Bulk / Dealer** in the admin panel.
 4. **Service booking:** in the app, go to **Home → Book a service** (installation, repair, filter change and so on). In the admin panel, open **Service desk** to assign the request and move it through each status.
 5. **Profile:** set the delivery address by searching (Geoapify), with "Use my location", or by dropping a pin on the OpenStreetMap map. The app also has a referral code with sharing and a theme switch (System/Light/Dark).
-6. **Cancelling an order** in the admin panel returns the stock and refunds a paid Razorpay order automatically.
+6. **Cancelling:** the customer can cancel from the order screen in the app while the order is *Placed* or *Confirmed*. The admin can cancel at any stage. Either way, the stock is returned, a paid Razorpay order is **refunded automatically**, and the customer gets a push, an email and an SMS stating the refund amount and refund ID (or "no payment taken" for COD). The app shows a **Cancellation & refund** card, and the admin drawer shows who cancelled and the refund ID.
 
 ## Repo layout
 
@@ -121,6 +121,7 @@ npm run dev        # http://localhost:3000/api/health
 - `POST /api/payments/create-order`: Razorpay order. The price is worked out on the server from the user's role.
 - `POST /api/payments/verify`: checks the HMAC signature and creates the order in one transaction.
 - `POST /api/orders/cod`
+- `POST /api/orders/:id/cancel`: the customer cancels their own order (only while placed or confirmed, checked in a transaction), then the order is restocked, refunded and the customer notified.
 - `POST /api/notify/order-status` (admin only): sends FCM push, EmailJS email and TextBee SMS, and restocks and refunds when an order is cancelled.
 - `GET /api/automation/next-product` and `POST /api/automation/log`: need the `x-automation-secret` header.
 

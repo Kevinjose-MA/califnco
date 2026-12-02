@@ -2,7 +2,7 @@
 // highlighted, with a toast. Clicking a row opens the detail drawer where the
 // admin changes the status; that writes to Firestore and asks /api to notify
 // the customer.
-import { arrayUnion, doc, Timestamp, updateDoc } from 'firebase/firestore';
+import { arrayUnion, doc, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore';
 import { Building2, MapPin, Phone, Search, ShoppingCart } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -154,6 +154,7 @@ function OrderDetail({ order }) {
       };
       // Cash collected on delivery.
       if (next === 'delivered' && order.payment?.method === 'cod') update['payment.status'] = 'paid';
+      if (next === 'cancelled') Object.assign(update, { cancelledBy: 'admin', cancelledAt: serverTimestamp() });
       await updateDoc(doc(db, 'orders', order.id), update);
       toast.success(`${order.orderNumber} marked ${labelOf(next)}`);
 
@@ -194,7 +195,7 @@ function OrderDetail({ order }) {
         </div>
         <p className="mt-2 text-xs text-slate-500">
           {isFinal
-            ? 'Cancelled orders are final: stock was returned and online payments refunded.'
+            ? `Cancelled by ${order.cancelledBy === 'customer' ? 'the customer (in the app)' : 'admin'}${order.cancelledAt ? ` on ${formatDateTime(order.cancelledAt)}` : ''}. Final: stock was returned and online payments refunded.`
             : 'The customer sees the change instantly in the app and gets a notification.'}
         </p>
       </section>
@@ -232,6 +233,16 @@ function OrderDetail({ order }) {
         <p>{order.payment?.method === 'cod' ? 'Cash on delivery' : 'Razorpay (online)'}</p>
         {order.payment?.razorpayPaymentId && <p className="font-mono text-xs text-slate-500">{order.payment.razorpayPaymentId}</p>}
         {order.payment?.razorpayOrderId && <p className="font-mono text-xs text-slate-500">{order.payment.razorpayOrderId}</p>}
+        {order.payment?.refundId && (
+          <div className="mt-2 rounded-lg bg-slate-50 p-3">
+            <p className="font-semibold">Refunded {formatINR(order.payment.refundAmount ?? order.total)}</p>
+            <p className="font-mono text-xs text-slate-500">{order.payment.refundId}</p>
+            {order.payment.refundedAt && <p className="text-xs text-slate-500">{formatDateTime(order.payment.refundedAt)}</p>}
+          </div>
+        )}
+        {order.payment?.refundError && order.payment?.status === 'paid' && (
+          <p className="mt-2 rounded-lg bg-red-50 p-3 text-xs text-red-700">Refund failed: {order.payment.refundError}. Refund it from the Razorpay dashboard.</p>
+        )}
       </section>
 
       <section>

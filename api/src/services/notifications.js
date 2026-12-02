@@ -16,10 +16,23 @@ const STATUS_TEXT = {
   confirmed: { title: 'Order confirmed', line: 'Your order is confirmed and being packed.' },
   shipped: { title: 'Order shipped', line: 'Your order is on the way.' },
   delivered: { title: 'Order delivered', line: 'Your order has been delivered. Enjoy pure water!' },
-  cancelled: { title: 'Order cancelled', line: 'Your order has been cancelled. If you paid online, the refund is on its way.' },
+  cancelled: { title: 'Order cancelled', line: 'Your order has been cancelled.' },
 };
 
 const inr = (n) => `Rs. ${Math.round(n || 0).toLocaleString('en-IN')}`;
+
+/** What happens to the customer's money after a cancel (used in push, email and SMS). */
+function refundText(o) {
+  const p = o.payment || {};
+  if (p.method !== 'razorpay') return 'No payment was taken, so no refund is needed.';
+  if (p.status === 'refunded') {
+    return `A refund of ${inr(p.refundAmount ?? o.total)} has been issued to your original payment method (Refund ID ${p.refundId}). It usually reflects in 5-7 working days.`;
+  }
+  if (p.status === 'paid') return `Your refund of ${inr(o.total)} is being processed. Our team will confirm it shortly.`;
+  return 'No payment was captured, so no refund is needed.';
+}
+
+const PAYMENT_LABEL = { paid: 'Paid', refunded: 'Refunded', failed: 'Failed' };
 
 function withTimeout(promise, label) {
   return Promise.race([
@@ -95,12 +108,18 @@ async function notifyForOrder(orderId, status) {
   const snap = await db.doc(`orders/${orderId}`).get();
   if (!snap.exists) return { error: 'order not found' };
   const o = snap.data();
-  const text = STATUS_TEXT[status] || { title: `Order ${status}`, line: `Your order is now ${status}.` };
-  const paid = o.payment?.status === 'paid';
+  const base = STATUS_TEXT[status] || { title: `Order ${status}`, line: `Your order is now ${status}.` };
+  const text =
+    status === 'cancelled'
+      ? {
+          title: base.title,
+          line: `${o.cancelledBy === 'customer' ? 'Your order has been cancelled as requested.' : 'Your order has been cancelled by AquaPure.'} ${refundText(o)}`,
+        }
+      : base;
   const a = o.address || {};
 
   const title = `${text.title}: ${o.orderNumber}`;
-  const body = `${text.line} Total ${inr(o.total)}.`;
+  const body = status === 'cancelled' ? text.line : `${text.line} Total ${inr(o.total)}.`;
 
   const emailParams = {
     to_email: o.userEmail,
@@ -108,15 +127,16 @@ async function notifyForOrder(orderId, status) {
     order_id: o.orderNumber,
     items: (o.items || []).map((i) => `${i.qty} x ${i.name} (${inr(i.unitPrice)})`).join('\n'),
     total: inr(o.total),
-    payment_status: paid ? 'Paid' : o.payment?.method === 'cod' ? 'Cash on delivery' : 'Pending',
+    payment_status: PAYMENT_LABEL[o.payment?.status] || (o.payment?.method === 'cod' ? 'Cash on delivery' : 'Pending'),
     address: [a.line, a.city, a.state, a.pincode].filter(Boolean).join(', '),
     // Extra fields the template may use:
     subject: `AquaPure ${title}`,
     status: text.title,
     status_line: text.line,
+    refund_status: status === 'cancelled' ? refundText(o) : '',
   };
 
-  const sms = `AquaPure: ${text.title} ${o.orderNumber}. ${text.line} Total ${inr(o.total)}.`;
+  const sms = `AquaPure: ${text.title} ${o.orderNumber}. ${text.line}${status === 'cancelled' ? '' : ` Total ${inr(o.total)}.`}`;
 
   const channels = {
     push: withTimeout(sendPush(o.userId, title, body, { orderId, type: 'order', status }), 'push'),

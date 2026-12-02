@@ -132,6 +132,14 @@ App                              API (/api)                        Razorpay     
 
 `paymentIntents/{razorpayOrderId}` and `counters/orders` are server-only; the security rules deny all client access to them.
 
+### Cancellation and refunds
+
+- **Who can cancel.** The customer can cancel through `POST /orders/:id/cancel` while the order is `placed` or `confirmed`. The status check and the write happen in one Firestore transaction, so a customer cancel can't race the admin marking the order shipped. The admin can cancel at any stage from the panel, which then calls `/notify/order-status`. Each cancel records `cancelledBy` (`customer` or `admin`), `cancelledAt` and `cancelReason`.
+- **What a cancel does.** Both paths run `handleCancellation`:
+  1. **Restock** in a transaction, guarded by `restockedAt` so it happens exactly once.
+  2. **Refund** paid Razorpay orders through `payments.refund`, guarded by `payment.status`. On success it stores `refundId`, `refundAmount`, `refundStatus` and `refundedAt`. On failure it stores `refundError`, the customer sees "refund processing", and the admin sees the error.
+- **Notifications.** Push, email and SMS state what happens to the money: the refund amount and ID, or "no payment was taken" for COD. The email template also gets a `refund_status` field.
+
 ## 6. Notifications
 
 ```

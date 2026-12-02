@@ -44,4 +44,7 @@ export const api = {
   verifyPayment: (rzpResponse) => request('/payments/verify', { method: 'POST', body: rzpResponse }),
   /** { items, address } -> { orderId, orderNumber } */
   placeCodOrder: (payload) => request('/orders/cod', { method: 'POST', body: payload }),
+  /** Cancel your own order (placed/confirmed only) -> { ok, cancellation: { restocked, refund } } */
+  cancelOrder: (orderId, reason) =>
+    request(`/orders/${encodeURIComponent(orderId)}/cancel`, { method: 'POST', body: { reason }, timeoutMs: 30000 }),
 };
