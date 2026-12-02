@@ -13,7 +13,7 @@ Everything runs on free tiers: the Firebase Spark plan, Vercel Hobby, and free k
 
 | What | Link |
 |---|---|
-| Android APK (release build) | https://expo.dev/artifacts/eas/-wPqy2oed2jUfFGTOkzeDCU1UIPM6PNRCaeHflRVUBA.apk |
+| Android APK (release build) | https://expo.dev/artifacts/eas/DcoRCcmwXIl1hS0uCYcWY2zAzldd0L9t6z5d21S3a9k.apk |
 | Admin panel | https://califnco-rho.vercel.app |
 | API health check | https://api-five-alpha-24.vercel.app/api/health |
 | Instagram (automated daily posts) | https://www.instagram.com/aquapure.store.in/ |
