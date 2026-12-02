@@ -4,6 +4,9 @@
 #   .\start-n8n.ps1
 #
 # Then open http://localhost:5678. Stop with Ctrl+C.
+# Any arguments are passed to the n8n CLI instead, e.g.
+#   .\start-n8n.ps1 import:workflow --input=workflow.json
+#   .\start-n8n.ps1 execute --id=<workflow id>
 # n8n supports Node 20-24, so this uses Node 24 from fnm if your default Node is newer.
 
 $ErrorActionPreference = 'Stop'
@@ -55,5 +58,9 @@ $env:N8N_DIAGNOSTICS_ENABLED = 'false'
 $env:N8N_PERSONALIZATION_ENABLED = 'false'
 $env:N8N_SECURE_COOKIE = 'false'
 
+if ($args.Count -gt 0) {
+  & $node $n8nBin @args
+  exit $LASTEXITCODE
+}
 Write-Host 'Starting n8n on http://localhost:5678 (Ctrl+C to stop)...' -ForegroundColor Cyan
 & $node $n8nBin start

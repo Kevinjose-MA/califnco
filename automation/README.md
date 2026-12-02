@@ -65,13 +65,27 @@ GitHub Actions (runs even when your PC is off):
 
 ## Instagram keys (`IG_USER_ID`, `IG_ACCESS_TOKEN`)
 
-Uses the **Instagram API with Instagram Login** (`graph.instagram.com`), so no Facebook Page is needed.
-1. Switch the Instagram account to **Professional** (Business or Creator): Instagram app → Settings → Account type and tools.
-2. https://developers.facebook.com → **My Apps → Create app** → use case **"Manage messaging & content on Instagram"**.
-3. In the app: **Instagram → API setup with Instagram login** → **Add account** (log in with the Instagram account) → **Generate token**. Copy the token into `IG_ACCESS_TOKEN`.
-4. Get the user ID:
-   `https://graph.instagram.com/v23.0/me?fields=user_id,username&access_token=<token>` → copy `user_id` into `IG_USER_ID`.
-5. The app can stay in development mode for your own account. Tokens last 60 days.
+This uses the **Instagram API with Facebook Login** (`graph.facebook.com`, `IG_API_VERSION=v27.0`). It publishes as an Instagram professional account that's linked to a Facebook Page.
+
+1. **Make the Instagram account a professional account and link it to a Page.**
+   1. In the Instagram app, go to **Settings → Account type and tools** and switch to **Professional** (Business or Creator).
+   2. Link the account to a Facebook Page you manage: Page settings → **Linked accounts → Instagram**.
+2. **Create a Meta app.**
+   1. Go to https://developers.facebook.com → **My Apps → Create app**, a Business-type app.
+   2. Add the products **Facebook Login for Business** and **Instagram**.
+3. **Get a user token.**
+   1. Open **Graph API Explorer** and select your app.
+   2. Add these permissions: `instagram_basic`, `instagram_content_publish`, `pages_show_list`, `pages_read_engagement`, `business_management`.
+   3. Click **Generate Access Token** and allow access to the Page and the Instagram account.
+4. **Turn it into a long-lived user token.** Call:
+   `GET https://graph.facebook.com/v27.0/oauth/access_token?grant_type=fb_exchange_token&client_id=<app id>&client_secret=<app secret>&fb_exchange_token=<user token>`
+5. **Get the Page token and the Instagram account ID.** Call:
+   `GET https://graph.facebook.com/v27.0/me/accounts?fields=name,access_token,instagram_business_account&access_token=<long-lived user token>`
+   - The Page's `access_token` is a **long-lived Page token**. Put it in `IG_ACCESS_TOKEN`.
+   - `instagram_business_account.id` goes in `IG_USER_ID`.
+6. **Leave the app in development mode.** That works for accounts with a role on the app. A Page token taken from a long-lived user token doesn't expire unless you change your password or remove the app.
+
+Publishing has three calls: `POST /{IG_USER_ID}/media` (image_url and caption) creates a container, the container is polled until `status_code=FINISHED`, then `POST /{IG_USER_ID}/media_publish` publishes it. The post's `permalink` is then saved to the log.
 
 ## Results
 

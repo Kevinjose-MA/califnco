@@ -27,18 +27,20 @@ const db = getFirestore();
 
 const address = { line: '12, MG Road, Near Lulu Mall', city: 'Kochi', state: 'Kerala', pincode: '682024', lat: 10.0271, lng: 76.3083 };
 
-// Demo-only passwords, meant to be shared with reviewers (they're in README.md).
+// Passwords come from api/.env (DEMO_*_PASSWORD), never from code.
 const ACCOUNTS = [
-  { email: 'customer@aquapure.com', password: 'Customer@123', doc: { name: 'Demo Customer', role: 'customer', referralCode: 'AQDEMO01' } },
+  { email: 'customer@aquapure.com', password: process.env.DEMO_CUSTOMER_PASSWORD, doc: { name: 'Demo Customer', role: 'customer', referralCode: 'AQDEMO01' } },
   {
     email: 'dealer@aquapure.com',
-    password: 'Dealer@123',
+    password: process.env.DEMO_DEALER_PASSWORD,
     doc: { name: 'Demo Dealer', role: 'dealer', dealerStatus: 'approved', businessName: 'Demo Water Solutions', gstin: '32ABCDE1234F1Z5', referralCode: 'AQDEMO02' },
   },
-  { email: 'demo.admin@aquapure.com', password: 'Admin@123', doc: { name: 'Demo Admin', role: 'admin' } },
+  { email: 'demo.admin@aquapure.com', password: process.env.DEMO_ADMIN_PASSWORD, doc: { name: 'Demo Admin', role: 'admin' } },
 ];
 
 (async () => {
+  const unset = ['DEMO_CUSTOMER_PASSWORD', 'DEMO_DEALER_PASSWORD', 'DEMO_ADMIN_PASSWORD'].filter((k) => !process.env[k]);
+  if (unset.length) throw new Error(`Set ${unset.join(', ')} in api/.env`);
   for (const a of ACCOUNTS) {
     let user;
     try {

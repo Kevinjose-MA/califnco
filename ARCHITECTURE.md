@@ -169,6 +169,7 @@ Same pipeline in two runners: **n8n** (`automation/workflow.json`, Docker) and a
 - **Retry-friendly rotation:** `lastPostedProductIndex` moves only on `status: 'posted'`, so a failed day retries the same product.
 - **Structured AI output:** Gemini's `responseMimeType: application/json` + `responseSchema` guarantees parseable caption/hashtags/prompt instead of scraping free text.
 - **Fallback image provider:** HF free credits run out quickly (we hit HTTP 402 during testing), so the HTTP node's error output routes to Pollinations; the Node script does the same in `generateImage()`.
+- **Instagram API with Facebook Login:** calls go to `graph.facebook.com/v27.0`. `IG_USER_ID` is the Page's `instagram_business_account` id and `IG_ACCESS_TOKEN` a long-lived Page token, which doesn't expire the way a 60-day user token does, so the daily schedule keeps working. After publishing, the post's `permalink` is fetched and logged.
 - **Instagram container flow:** Instagram fetches the image from the public Cloudinary URL asynchronously, so the workflow polls the container every 5 s (max 12 times) before publishing.
 - **No double posting:** the GitHub Actions schedule only runs when the repo variable `ENABLE_DAILY_POST` is `true`; keep it off while n8n is active.
 

@@ -16,6 +16,7 @@ Everything runs on free tiers: the Firebase Spark plan, Vercel Hobby, and free k
 | Android APK (release build) | https://expo.dev/artifacts/eas/-wPqy2oed2jUfFGTOkzeDCU1UIPM6PNRCaeHflRVUBA.apk |
 | Admin panel | https://califnco-rho.vercel.app |
 | API health check | https://api-five-alpha-24.vercel.app/api/health |
+| Instagram (automated daily posts) | https://www.instagram.com/aquapure.store.in/ |
 | Demo recording plan | [DEMO_SCRIPT.md](DEMO_SCRIPT.md) |
 | How it all fits together | [ARCHITECTURE.md](ARCHITECTURE.md) |
 
@@ -199,5 +200,5 @@ The **GitHub Actions fallback** (`.github/workflows/daily-post.yml`) runs the sa
 ## Known limitations
 
 - The mobile app targets **Android** only (the APK or Expo Go). Its web build isn't supported: Razorpay checkout uses a WebView, which doesn't exist in browsers, and the API's CORS only allows the admin panel's origins.
-- The Instagram post step needs an Instagram professional account connected through the Graph API (`IG_USER_ID`, `IG_ACCESS_TOKEN`). Without those keys, the workflow runs end to end in dry-run mode: caption, image and Cloudinary upload all happen, but nothing is published.
+- Instagram publishing uses the **Instagram API with Facebook Login** (`graph.facebook.com`, v27.0) with a long-lived Page token. If `IG_USER_ID` or `IG_ACCESS_TOKEN` is empty, the workflow still runs end to end in dry-run mode (caption, image and Cloudinary upload) but publishes nothing.
 - Push notifications don't work in Expo Go (it no longer supports remote push on Android). Use the APK.

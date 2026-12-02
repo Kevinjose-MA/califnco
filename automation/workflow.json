@@ -12,7 +12,7 @@
           ]
         }
       },
-      "id": "eef8fd1a-904b-46a0-ae9c-f39a4478cf95",
+      "id": "d159588f-0df1-4dc1-b5df-0b7ca4afac27",
       "name": "Every day 10:00 IST",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -23,7 +23,7 @@
     },
     {
       "parameters": {},
-      "id": "de7f8752-6b86-441c-84d5-d00b97466c53",
+      "id": "936b88cb-9f7b-4bd7-a492-8fddc69620cb",
       "name": "Run manually",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
@@ -46,7 +46,7 @@
         },
         "options": {}
       },
-      "id": "6de05a7f-b9b4-4028-8c1d-002ecfbfb7fa",
+      "id": "27df82e3-ec9b-4dd4-b19f-d6a2d33a1415",
       "name": "Get next product",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -59,7 +59,7 @@
       "parameters": {
         "jsCode": "// Builds the Gemini request: caption + 10-15 hashtags + an image prompt, as JSON.\nconst { product } = $input.first().json;\nconst prompt = `You are the social media manager for AquaPure, an Indian water purifier and spares brand.\nWrite an Instagram post for this product.\n\nProduct: ${product.name}\nCategory: ${product.category}\nBrand: ${product.brand}\nPrice: Rs. ${product.customerPrice}\nDescription: ${product.description}\nSpecs: ${JSON.stringify(product.specs)}\n\nRules:\n- caption: 2-4 short engaging lines for Indian families, 1-3 emojis, one concrete benefit from the specs,\n  end with a call to action (\"Order on the AquaPure app\" or \"DM us\"). No hashtags in the caption. Max 600 characters.\n- hashtags: 10 to 15 relevant hashtags starting with #, no spaces, mix broad and specific.\n- imagePrompt: one sentence describing a clean, realistic, square product photo of this exact product\n  for Instagram (lifestyle or studio), no text or logos in the image.`;\n\nreturn [{ json: { body: {\n  contents: [{ parts: [{ text: prompt }] }],\n  generationConfig: {\n    temperature: 0.9,\n    responseMimeType: 'application/json',\n    responseSchema: {\n      type: 'OBJECT',\n      properties: {\n        caption: { type: 'STRING' },\n        hashtags: { type: 'ARRAY', items: { type: 'STRING' } },\n        imagePrompt: { type: 'STRING' },\n      },\n      required: ['caption', 'hashtags', 'imagePrompt'],\n    },\n  },\n} } }];"
       },
-      "id": "fbc60ae1-de07-4c84-80ca-5c315799a598",
+      "id": "1a0e2543-bcbc-4911-95c9-f39fb046684a",
       "name": "Build Gemini prompt",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -86,7 +86,7 @@
         "jsonBody": "={{ JSON.stringify($json.body) }}",
         "options": {}
       },
-      "id": "d39bce5a-6be8-4800-a0c0-9e834febc909",
+      "id": "eed33e68-a0ca-4f2d-925e-02b76966247d",
       "name": "Gemini: caption + hashtags",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -99,7 +99,7 @@
       "parameters": {
         "jsCode": "// Gemini returns the JSON as text inside candidates[0]; parse and tidy it.\nconst out = JSON.parse($input.first().json.candidates[0].content.parts[0].text);\nconst hashtags = [...new Set(out.hashtags.map((h) => '#' + String(h).replace(/^#+/, '').replace(/\\s+/g, '')))].slice(0, 15);\nconst product = $('Get next product').first().json.product;\nreturn [{ json: {\n  caption: out.caption.trim(),\n  hashtags,\n  imagePrompt: out.imagePrompt.trim(),\n  fullCaption: out.caption.trim() + '\\n\\n' + hashtags.join(' '),\n  publicId: product.id + '-' + new Date().toISOString().slice(0, 10),\n} }];"
       },
-      "id": "9bf60891-e69c-4c09-8e65-c2c119221c74",
+      "id": "772a3ed5-b94c-4da1-b706-c78dbd52b307",
       "name": "Parse caption",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -128,7 +128,7 @@
           "timeout": 60000
         }
       },
-      "id": "ffbc7338-5b51-4dc2-a0b2-0ab056d2e30d",
+      "id": "c0e0a473-a503-49c8-8aa3-2d6f75d82360",
       "name": "Hugging Face image",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -142,7 +142,7 @@
       "parameters": {
         "jsCode": "// sync_mode returns the image as a data: URI (or a temporary URL); Cloudinary accepts both.\nconst url = $input.first().json.images && $input.first().json.images[0] && $input.first().json.images[0].url;\nif (!url) throw new Error('Hugging Face returned no image');\nreturn [{ json: { file: url, imageSource: 'huggingface/fal-ai' } }];"
       },
-      "id": "4bd5d48b-1b33-4ed4-9668-75852fc1bbb3",
+      "id": "b0b2f2c0-752b-459e-ae58-5ecd598312b8",
       "name": "HF image -> file",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -172,7 +172,7 @@
           "timeout": 120000
         }
       },
-      "id": "86636dfc-f92b-4057-9a03-b85489390750",
+      "id": "4168456f-f8b6-4dee-9201-9e26054fe4fa",
       "name": "Pollinations fallback",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -188,7 +188,7 @@
       "parameters": {
         "jsCode": "// Binary image -> data: URI string for the Cloudinary upload.\nconst buf = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst mime = $input.first().binary.data.mimeType || 'image/jpeg';\nreturn [{ json: { file: 'data:' + mime + ';base64,' + buf.toString('base64'), imageSource: 'pollinations' } }];"
       },
-      "id": "e9e28a29-a08f-4e83-95f2-7ecac05aa928",
+      "id": "ec3b5d76-38f2-4e23-be17-c6ad176a12a0",
       "name": "Pollinations -> file",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -201,7 +201,7 @@
       "parameters": {
         "jsCode": "// Signed upload: signature = sha1(\"folder=..&public_id=..&timestamp=..\" + API secret).\n// The SHA-1 itself is done by the next (Crypto) node.\nconst { publicId } = $('Parse caption').first().json;\nconst timestamp = Math.floor(Date.now() / 1000);\nconst folder = 'califnco/instagram';\nreturn [{ json: {\n  ...$input.first().json,\n  folder, publicId, timestamp,\n  toSign: 'folder=' + folder + '&public_id=' + publicId + '&timestamp=' + timestamp,\n} }];"
       },
-      "id": "2ce2c8b9-81d1-4ca5-a5d5-4d4ad4d6f848",
+      "id": "00946f49-0b56-45e0-8086-deeaa35b2b67",
       "name": "Cloudinary params",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -218,7 +218,7 @@
         "dataPropertyName": "signature",
         "encoding": "hex"
       },
-      "id": "89688d61-d10d-4104-8807-1eefcfae7f85",
+      "id": "835beb43-f988-40e1-b6d4-018ea715ce78",
       "name": "Sign upload (SHA-1)",
       "type": "n8n-nodes-base.crypto",
       "typeVersion": 1,
@@ -238,7 +238,7 @@
           "timeout": 60000
         }
       },
-      "id": "7bdb9c43-f168-4464-b218-a226df817f58",
+      "id": "096dc81c-d002-49ee-9a4c-1690674c79ea",
       "name": "Upload to Cloudinary",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -251,7 +251,7 @@
       "parameters": {
         "jsCode": "// Instagram needs a JPEG at a public URL; f_jpg makes Cloudinary deliver one.\nconst c = $('Parse caption').first().json;\nconst { index, product } = $('Get next product').first().json;\nreturn [{ json: {\n  imageUrl: $input.first().json.secure_url.replace('/image/upload/', '/image/upload/f_jpg,q_90/'),\n  imageSource: $('Cloudinary params').first().json.imageSource,\n  caption: c.caption,\n  hashtags: c.hashtags,\n  fullCaption: c.fullCaption,\n  index,\n  productId: product.id,\n  productName: product.name,\n  canPublish: Boolean($env.IG_USER_ID && $env.IG_ACCESS_TOKEN),\n} }];"
       },
-      "id": "8f77fe7c-3925-45bb-9999-c2e1c57ffc39",
+      "id": "c33a06d7-88ed-410f-910c-c6549e58a063",
       "name": "Prepare post",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -271,7 +271,7 @@
           },
           "conditions": [
             {
-              "id": "ae1ccdcd-046d-47df-bcf1-a55e777662d7",
+              "id": "87202a31-9d44-4246-8b27-e8066329478e",
               "leftValue": "={{ $json.canPublish }}",
               "rightValue": true,
               "operator": {
@@ -285,7 +285,7 @@
         },
         "options": {}
       },
-      "id": "69c3c799-725a-427f-b17a-361f2d686850",
+      "id": "3af8beab-1cd0-41a2-9b39-078d27d88e64",
       "name": "Instagram configured?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -297,7 +297,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "=https://graph.instagram.com/{{ $env.IG_API_VERSION }}/{{ $env.IG_USER_ID }}/media",
+        "url": "=https://graph.facebook.com/{{ $env.IG_API_VERSION || 'v27.0' }}/{{ $env.IG_USER_ID }}/media",
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
@@ -317,7 +317,7 @@
         },
         "options": {}
       },
-      "id": "27298892-10b7-4f39-8093-2ade272accf0",
+      "id": "98c37f30-62cc-40a5-9596-af5476857f43",
       "name": "IG: create container",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -330,7 +330,7 @@
       "parameters": {
         "amount": 5
       },
-      "id": "af2fba32-8f02-4935-b13b-206b89adc0b5",
+      "id": "5fcadfb9-5aff-4633-ba40-90c8137d3443",
       "name": "Wait 5s",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
@@ -338,11 +338,11 @@
         3120,
         200
       ],
-      "webhookId": "7ce1b6d4-b79d-4bf6-bdcc-b84fa882bc75"
+      "webhookId": "3564b4b2-d75a-48bd-9c6a-6f05fc3b3ccf"
     },
     {
       "parameters": {
-        "url": "=https://graph.instagram.com/{{ $env.IG_API_VERSION }}/{{ $('IG: create container').first().json.id }}",
+        "url": "=https://graph.facebook.com/{{ $env.IG_API_VERSION || 'v27.0' }}/{{ $('IG: create container').first().json.id }}",
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
@@ -358,7 +358,7 @@
         },
         "options": {}
       },
-      "id": "29be36b7-d4b0-475b-80cb-d83d2d93bddd",
+      "id": "7795d247-dd8c-4d3d-9277-7a72534441e6",
       "name": "IG: container status",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -371,7 +371,7 @@
       "parameters": {
         "jsCode": "// Poll until FINISHED (max 12 checks = ~60 s). $runIndex counts loop iterations.\nconst s = $input.first().json.status_code;\nconst attempt = $runIndex + 1;\nreturn [{ json: {\n  status: s,\n  attempt,\n  finished: s === 'FINISHED',\n  keepWaiting: !['FINISHED', 'ERROR', 'EXPIRED'].includes(s) && attempt < 12,\n  error: s === 'FINISHED' ? null : 'Instagram container ' + s + ' after ' + attempt + ' checks',\n} }];"
       },
-      "id": "6a81b441-af09-449b-88d6-c3a2ea79cd52",
+      "id": "087f6a83-e771-4099-8026-bb6872d1d544",
       "name": "Check status",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -391,7 +391,7 @@
           },
           "conditions": [
             {
-              "id": "c8d79136-479d-45b1-b7ec-4a9563339471",
+              "id": "ffb0b35b-a74e-4ca2-9bab-d84e7e736e6f",
               "leftValue": "={{ $json.finished }}",
               "rightValue": true,
               "operator": {
@@ -405,7 +405,7 @@
         },
         "options": {}
       },
-      "id": "14755575-5eb2-42ab-8ec1-b10d8513c96a",
+      "id": "60f848dc-8376-4593-83e2-1ba7fcbf3a4a",
       "name": "Finished?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -425,7 +425,7 @@
           },
           "conditions": [
             {
-              "id": "1d88f670-5e8d-424a-8304-0c63881a916e",
+              "id": "54852d24-08b7-405e-bf02-f6f2c5070f23",
               "leftValue": "={{ $json.keepWaiting }}",
               "rightValue": true,
               "operator": {
@@ -439,7 +439,7 @@
         },
         "options": {}
       },
-      "id": "50ae0e8b-7e95-4553-82f2-8352eda530cb",
+      "id": "7a7ddc09-f912-4f9f-8d93-8185c7bb2232",
       "name": "Keep waiting?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -451,7 +451,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "=https://graph.instagram.com/{{ $env.IG_API_VERSION }}/{{ $env.IG_USER_ID }}/media_publish",
+        "url": "=https://graph.facebook.com/{{ $env.IG_API_VERSION || 'v27.0' }}/{{ $env.IG_USER_ID }}/media_publish",
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
@@ -467,7 +467,7 @@
         },
         "options": {}
       },
-      "id": "b41386d1-ff3c-4dd5-9141-5a9753020a46",
+      "id": "b5623eb3-6d22-4e82-aaa6-f51e798db089",
       "name": "IG: publish",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -478,14 +478,42 @@
     },
     {
       "parameters": {
-        "jsCode": "// Payload for POST /api/automation/log\nconst p = $('Prepare post').first().json;\nreturn [{ json: {\n  status: 'posted',\n  runner: 'n8n',\n  productId: p.productId, productName: p.productName, index: p.index,\n  caption: p.caption, hashtags: p.hashtags, imageUrl: p.imageUrl, imageSource: p.imageSource,\n  igMediaId: $input.first().json.id,\n} }];"
+        "url": "=https://graph.facebook.com/{{ $env.IG_API_VERSION || 'v27.0' }}/{{ $json.id }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "permalink"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $env.IG_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "options": {}
       },
-      "id": "b07d4e3c-7592-4206-accd-44baa7b36bdd",
+      "id": "57cf2ff0-0b65-4e6c-b42a-6cf89cd3f4da",
+      "name": "IG: permalink",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4320,
+        120
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Payload for POST /api/automation/log\nconst p = $('Prepare post').first().json;\nreturn [{ json: {\n  status: 'posted',\n  runner: 'n8n',\n  productId: p.productId, productName: p.productName, index: p.index,\n  caption: p.caption, hashtags: p.hashtags, imageUrl: p.imageUrl, imageSource: p.imageSource,\n  igMediaId: $('IG: publish').first().json.id, permalink: $input.first().json.permalink || null,\n} }];"
+      },
+      "id": "e2403919-ed56-46c4-b7ad-0b2677403e20",
       "name": "Log: posted",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4320,
+        4560,
         120
       ]
     },
@@ -493,12 +521,12 @@
       "parameters": {
         "jsCode": "// Payload for POST /api/automation/log\nconst p = $('Prepare post').first().json;\nreturn [{ json: {\n  status: 'dry_run',\n  runner: 'n8n',\n  productId: p.productId, productName: p.productName, index: p.index,\n  caption: p.caption, hashtags: p.hashtags, imageUrl: p.imageUrl, imageSource: p.imageSource,\n  error: 'Instagram not configured (IG_USER_ID / IG_ACCESS_TOKEN empty)',\n} }];"
       },
-      "id": "09a47a25-e358-4ecb-ba59-9e10492ebec9",
+      "id": "262e1a4f-8721-436a-b60a-b86c841aa518",
       "name": "Log: dry run",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4320,
+        4560,
         520
       ]
     },
@@ -506,12 +534,12 @@
       "parameters": {
         "jsCode": "// Payload for POST /api/automation/log\nconst p = $('Prepare post').first().json;\nreturn [{ json: {\n  status: 'failed',\n  runner: 'n8n',\n  productId: p.productId, productName: p.productName, index: p.index,\n  caption: p.caption, hashtags: p.hashtags, imageUrl: p.imageUrl, imageSource: p.imageSource,\n  error: $input.first().json.error,\n} }];"
       },
-      "id": "6205bcb9-2b25-49c9-9638-edb7946673cb",
+      "id": "caa8e983-975e-4f2b-bc44-f47d10a9c535",
       "name": "Log: failed",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4320,
+        4560,
         420
       ]
     },
@@ -533,12 +561,12 @@
         "jsonBody": "={{ JSON.stringify($json) }}",
         "options": {}
       },
-      "id": "f5a07e65-e796-4485-886a-0fa6a69425ba",
+      "id": "efa4fa76-c9b2-4969-a83a-2117dca699d8",
       "name": "Log to API",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        4560,
+        4800,
         300
       ]
     }
@@ -804,6 +832,17 @@
       ]
     },
     "IG: publish": {
+      "main": [
+        [
+          {
+            "node": "IG: permalink",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IG: permalink": {
       "main": [
         [
           {

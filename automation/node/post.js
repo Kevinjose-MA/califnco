@@ -187,7 +187,9 @@ async function uploadToCloudinary(file, publicId) {
 
 // ---------- 5. Instagram ----------
 async function publishToInstagram(imageUrl, caption) {
-  const base = `https://graph.instagram.com/${env('IG_API_VERSION', 'v23.0')}`;
+  // Instagram API with Facebook Login: IG_USER_ID is the Page's instagram_business_account id,
+  // IG_ACCESS_TOKEN a long-lived Page access token.
+  const base = `https://graph.facebook.com/${env('IG_API_VERSION', 'v27.0')}`;
   const token = env('IG_ACCESS_TOKEN');
   const igUser = env('IG_USER_ID');
 
