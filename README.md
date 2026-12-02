@@ -47,7 +47,7 @@ No real money is charged.
 | Card (recommended) | `4100 2800 0000 1007`, any future expiry, any CVV, OTP of 4–10 digits (e.g. `1234`) | Payment succeeds |
 | Card, failure | Same card, OTP below 4 digits | Payment fails |
 | Netbanking | Any bank, then **Success** on the test bank page | Payment succeeds |
-| UPI | `success@razorpay` / `failure@razorpay` (lowercase, no spaces) | Succeeds / fails. If the checkout says the UPI ID is invalid, use the card instead. |
+| UPI | Not testable in the app | NPCI retired UPI Collect ("enter UPI ID") on 28 Feb 2026, so on Android the checkout only opens installed UPI apps, which can't complete a test-mode payment. Use the card or netbanking. In live mode, UPI works through the apps. |
 
 **Notes on test payments:**
 - Keep online test orders **under ₹50,000**. Larger single payments can be refused with "limit exceeded" because of the Razorpay account's transaction limit. Use **Cash on delivery** for large dealer bulk orders.
