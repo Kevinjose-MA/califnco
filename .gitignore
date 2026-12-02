@@ -47,3 +47,7 @@ Thumbs.db
 
 # ---- n8n installed without Docker (automation/start-n8n.ps1) ----
 automation/n8n-local/node_modules/
+
+# AI assistant files (local only)
+CLAUDE.md
+.claude/
